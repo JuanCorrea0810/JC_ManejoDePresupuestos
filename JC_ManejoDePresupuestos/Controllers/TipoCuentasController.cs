@@ -100,7 +100,6 @@ namespace ManejoDePresupuestos.Controllers
             
         }
         [HttpGet]
-        [AllowAnonymous]
         public async Task<IActionResult> VerificarExisteNombreJS(string nombre)
         {
             var UsuarioId = await getUserInfo.GetId();

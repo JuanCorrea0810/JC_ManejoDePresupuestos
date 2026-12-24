@@ -10,6 +10,7 @@ namespace ManejoDePresupuestos.Models
 
         public string Nombre { get; set; }
         [Display(Name = "Tipo Operación")]
+        [Range(1, 2, ErrorMessage = "Seleccione un tipo de operación válido")]
         public TipoOperacionViewModel TipoOperacionId { get; set; }
     }
 }

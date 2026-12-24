@@ -8,8 +8,6 @@ namespace ManejoDePresupuestos.Models
 
         [Required(ErrorMessage = "El campo {0} es requerido")]
         [EmailAddress(ErrorMessage = "Se debe ingresar una dirección de correo válida")]
-        [Remote(action: "CorreoYaExiste", controller: "Registro")]
-
         public string Email { get; set; }
 
         [Required(ErrorMessage = "El campo {0} es requerido")]

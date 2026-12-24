@@ -4,6 +4,11 @@
 }
 <partial name="_Submenu" Model="SubMenuTransacciones.Diario" />
 
+@if (ViewBag.AlertasPresupuesto is IEnumerable<EstadoPresupuestoViewModel> alertas && alertas.Any())
+{
+    <partial name="_AlertasPresupuesto" model="alertas" />
+}
+
 <div class="mb-3">
     <a asp-action="Crear" class="btn btn-primary">Crear una nueva transacción</a>
 </div>

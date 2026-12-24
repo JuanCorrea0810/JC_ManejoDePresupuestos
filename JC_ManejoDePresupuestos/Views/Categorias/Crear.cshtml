@@ -20,6 +20,7 @@
         <label asp-for="TipoOperacionId" class="form-label"></label>
         <select asp-for="TipoOperacionId" asp-items="Html.GetEnumSelectList<TipoOperacionViewModel>()"
                 class="form-select"></select>
+        <div class="form-text">Solo las categorías de tipo <strong>Gasto</strong> aparecen en la pantalla de Presupuestos.</div>
         <span asp-validation-for="TipoOperacionId" class="text-danger"></span>
     </div>
 

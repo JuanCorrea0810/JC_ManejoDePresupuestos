@@ -6,7 +6,7 @@ namespace ManejoDePresupuestos.Servicios
 {
     public interface IRepositorioCategorias
     {
-        Task Actualizar(CategoríaViewModel categoríaViewModel);
+        Task Actualizar(CategoríaViewModel categoríaViewModel, string UsuarioId);
         Task Borrar(int Id, string UsuarioId);
         Task Crear(CategoríaViewModel categoríaViewModel, string UsuarioId);
         Task<IEnumerable<CategoríaViewModel>> ObtenerListado(string UsuarioId);
@@ -53,10 +53,15 @@ namespace ManejoDePresupuestos.Servicios
             await context.SaveChangesAsync();
         }
 
-        public async Task Actualizar(CategoríaViewModel categoríaViewModel)
+        public async Task Actualizar(CategoríaViewModel categoríaViewModel, string UsuarioId)
         {
-            var Categoria = await context.Categorias.FirstOrDefaultAsync(x => x.Id == categoríaViewModel.Id);
+            var Categoria = await context.Categorias.FirstOrDefaultAsync(x => x.Id == categoríaViewModel.Id && x.UsuarioId == UsuarioId);
+            if (Categoria is null)
+            {
+                return;
+            }
             Categoria = mapper.Map(categoríaViewModel, Categoria);
+            Categoria.UsuarioId = UsuarioId;
             await context.SaveChangesAsync();
         }
 

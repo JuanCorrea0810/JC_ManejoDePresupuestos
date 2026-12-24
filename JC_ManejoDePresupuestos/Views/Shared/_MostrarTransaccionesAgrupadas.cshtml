@@ -12,12 +12,12 @@
 }
 else
 {
-    <h3 style="margin-left:25%" class="mb-5 mt-5">Este es el balance de las transacciones agrupadas por día</h3>
+    <h3 class="mb-4 mt-4 text-center">Este es el balance de las transacciones agrupadas por día</h3>
     <table class="table">
         <tbody>
             @foreach (var transaccionAgrupada in Model.TransaccionesAgrupadas)
             {
-                <tr style="background-color: lightblue; font-size: 26px">
+                <tr class="fila-total fila-dia">
                     <td colspan="3">
                         @transaccionAgrupada.FechaTransaccion.Day
                         <span class="badge bg-secondary">
@@ -27,7 +27,7 @@ else
                     <td class="activo">@transaccionAgrupada.BalanceDepositos.ToString("N")</td>
                     <td class="pasivo">@transaccionAgrupada.BalanceRetiros.ToString("N")</td>
                     <td>
-                        <span style="color:mediumslateblue; margin-right:5%">
+                        <span class="texto-acento me-2">
                             Total:
                         </span>
                         <span class="@ObtenerClaseBalance(transaccionAgrupada.Total)">

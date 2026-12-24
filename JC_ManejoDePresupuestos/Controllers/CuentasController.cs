@@ -118,7 +118,7 @@ namespace ManejoDePresupuestos.Controllers
                 ModelState.AddModelError(nameof(cuentaViewModel.Nombre), "El tipo de cuenta que elegiste ya tiene otra cuenta registrada con este nombre");
                 return await MandarModelo(UsuarioId);
             }
-            await repositorioCuentas.Actualizar(cuentaViewModel);
+            await repositorioCuentas.Actualizar(cuentaViewModel, UsuarioId);
             return RedirectToAction("Index");
 
 

@@ -29,7 +29,8 @@ namespace ManejoDePresupuestos.Controllers
         [HttpGet]
         public ActionResult Crear()
         {
-            return View();
+            // Gasto es el valor por defecto porque son las categorías que se pueden presupuestar
+            return View(new CategoríaViewModel { TipoOperacionId = TipoOperacionViewModel.Gasto });
         }
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -71,7 +72,7 @@ namespace ManejoDePresupuestos.Controllers
             {
                 return View("ErrorGenerico");
             }
-            await repositorioCategorias.Actualizar(categoríaViewModel);
+            await repositorioCategorias.Actualizar(categoríaViewModel, UsuarioId);
             return RedirectToAction("Index");
 
         }

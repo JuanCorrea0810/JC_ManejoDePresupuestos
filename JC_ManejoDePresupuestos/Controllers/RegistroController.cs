@@ -53,6 +53,7 @@ namespace ManejoDePresupuestos.Controllers
 
         [AllowAnonymous]
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult> Sign_Up(InfoUser credentials)
         {
 
@@ -60,30 +61,37 @@ namespace ManejoDePresupuestos.Controllers
             {
                 return View(credentials);
             }
-            var User = new NewIdentityUser { UserName = credentials.Email, Email = credentials.Email };
+            var User = new NewIdentityUser { UserName = credentials.Email, Email = credentials.Email, LockoutEnabled = true };
             var result = await userManager.CreateAsync(User, credentials.Password);
             if (result.Succeeded)
             {
-                //Se agrega el usuario al rol User y se le agregan Claims para que sea más fácil identificarlo
-                await userManager.AddToRoleAsync(User, "User");
-                await userManager.AddClaimAsync(User, new Claim(ClaimTypes.Role, "User"));
+                var roleResult = await userManager.AddToRoleAsync(User, "User");
+                var claimResult = await userManager.AddClaimAsync(User, new Claim(ClaimTypes.Role, "User"));
+                if (!roleResult.Succeeded || !claimResult.Succeeded)
+                {
+                    throw new InvalidOperationException("No se pudo asignar el acceso inicial a la cuenta.");
+                }
 
-                //Implementación de confirmación de email en el registro
                 var code = await userManager.GenerateEmailConfirmationTokenAsync(User);
                 var urlRetorno = Url.Action("ConfirmarEmail", "Registro", new { IdUser = User.Id, code = code }, protocol: HttpContext.Request.Scheme);
                 await servicioEmail.ConfirmarCuenta(credentials.Email, urlRetorno);
-
-                return RedirectToAction("GraciasPorCrearCuenta", "Registro", new { email = credentials.Email });
+                return View("GraciasPorCrearCuenta");
             }
+
+            if (result.Errors.Any(error => error.Code is "DuplicateEmail" or "DuplicateUserName"))
+            {
+                return View("GraciasPorCrearCuenta");
+            }
+
             ValidarErrores(result);
             return View(credentials);
 
         }
         [AllowAnonymous]
         [HttpGet]
-        public ActionResult GraciasPorCrearCuenta([FromQuery] string email)
+        public ActionResult GraciasPorCrearCuenta()
         {
-            return View("GraciasPorCrearCuenta", email);
+            return View();
         }
         [AllowAnonymous]
         [HttpGet]
@@ -96,7 +104,7 @@ namespace ManejoDePresupuestos.Controllers
 
         [AllowAnonymous]
         [HttpPost]
-
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult> LogIn(LoginAuth credentials, string ReturnUrl = null)
         {
             ViewData["ReturnUrl"] = ReturnUrl;
@@ -105,43 +113,25 @@ namespace ManejoDePresupuestos.Controllers
             {
                 return View(credentials);
             }
+            var user = await userManager.FindByEmailAsync(credentials.Email);
+            if (user is not null && !user.LockoutEnabled)
+            {
+                var enabledLockout = await userManager.SetLockoutEnabledAsync(user, true);
+                if (!enabledLockout.Succeeded)
+                {
+                    throw new InvalidOperationException("No se pudo habilitar el bloqueo de inicio de sesión para la cuenta.");
+                }
+            }
+
             var result = await signInManager.PasswordSignInAsync(credentials.Email, credentials.Password, credentials.RememberMe,
                                                                lockoutOnFailure: true);
-            var user = await userManager.FindByEmailAsync(credentials.Email);
-            if (user == null)
+            if (result.Succeeded)
             {
-                ModelState.AddModelError(nameof(credentials.Email), "El usuario no es válido");
-                return View(credentials);
-            }
-            var LockedOut = await userManager.IsLockedOutAsync(user);
-            if (LockedOut)
-            {
-                ModelState.AddModelError(nameof(credentials.Email), "Cuenta bloqueda temporalmente. Intente más tarde");
-                return View(credentials);
+                return LocalRedirect(ReturnUrl);
             }
 
-            if (!result.Succeeded)
-            {
-                var FailedCount = await userManager.GetAccessFailedCountAsync(user);
-                if (FailedCount < 4)
-                {
-                    ModelState.AddModelError(nameof(credentials.Password), "Datos Incorrectos. Vuelva a intentarlo.");
-                    return View(credentials);
-                }
-                else if (FailedCount == 4)
-                {
-                    ModelState.AddModelError(nameof(credentials.Password), "Solo le queda un intento, si vuelve a fallar se bloqueará la cuenta temporalmente");
-                    return View(credentials);
-                }
-                else
-                {
-                    ModelState.AddModelError(nameof(credentials.Password), "Cuenta bloqueda temporalmente. Intente más tarde");
-                    return View(credentials);
-                }
-
-            }
-            await signInManager.SignInAsync(user, isPersistent: credentials.RememberMe);
-            return LocalRedirect(ReturnUrl);
+            ModelState.AddModelError(string.Empty, "El correo o la contraseña no son válidos, o la cuenta no está disponible.");
+            return View(credentials);
         }
 
         [HttpPost]
@@ -234,6 +224,7 @@ namespace ManejoDePresupuestos.Controllers
         }
         [AllowAnonymous]
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult> OlvidoContraseña(ForgetPassword emailDTO)
         {
             if (!ModelState.IsValid)
@@ -241,16 +232,14 @@ namespace ManejoDePresupuestos.Controllers
                 return View(emailDTO);
             }
             var usuario = await userManager.FindByEmailAsync(emailDTO.Email);
-            if (usuario == null)
+            if (usuario is not null)
             {
-                return View("ErrorGenerico");
+                var codigo = await userManager.GeneratePasswordResetTokenAsync(usuario);
+                var urlRetorno = Url.Action("ResetearContraseña", "Registro", new { code = codigo }, protocol: HttpContext.Request.Scheme);
+                await servicioEmail.RecuperarContraseña(emailDTO.Email, urlRetorno);
             }
 
-            var codigo = await userManager.GeneratePasswordResetTokenAsync(usuario);
-            var urlRetorno = Url.Action("ResetearContraseña", "Registro", new { code = codigo }, protocol: HttpContext.Request.Scheme);
-
-            await servicioEmail.RecuperarContraseña(emailDTO.Email, urlRetorno);
-            return View("EnvioCorreoOlvidoContraseña", emailDTO.Email);
+            return View("EnvioCorreoOlvidoContraseña");
 
 
         }
@@ -265,7 +254,7 @@ namespace ManejoDePresupuestos.Controllers
 
         [AllowAnonymous]
         [HttpPost]
-
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult> ResetearContraseña(ResetPassword resetPassword)
         {
             if (!ModelState.IsValid)
@@ -273,9 +262,10 @@ namespace ManejoDePresupuestos.Controllers
                 return View(resetPassword);
             }
             var usuario = await userManager.FindByEmailAsync(resetPassword.Email);
-            if (usuario == null)
+            if (usuario is null)
             {
-                return View("ErrorGenerico");
+                ModelState.AddModelError(string.Empty, "No se pudo restablecer la contraseña. Verifique el enlace y la nueva contraseña.");
+                return View(resetPassword);
             }
 
             var resultado = await userManager.ResetPasswordAsync(usuario, resetPassword.Code, resetPassword.NewPassword);
@@ -283,7 +273,8 @@ namespace ManejoDePresupuestos.Controllers
             {
                 return RedirectToAction("Index", "Home");
             }
-            ValidarErrores(resultado);
+
+            ModelState.AddModelError(string.Empty, "No se pudo restablecer la contraseña. Verifique el enlace y la nueva contraseña.");
             return View(resetPassword);
         }
 
@@ -333,6 +324,18 @@ namespace ManejoDePresupuestos.Controllers
 
             if (resultado.Succeeded)
             {
+                var claims = await userManager.GetClaimsAsync(usuario);
+                var cambioInicial = claims.FirstOrDefault(claim => claim.Type == SeedData.RequirePasswordChangeClaim);
+                if (cambioInicial is not null)
+                {
+                    var claimResult = await userManager.RemoveClaimAsync(usuario, cambioInicial);
+                    if (!claimResult.Succeeded)
+                    {
+                        throw new InvalidOperationException("No se pudo completar el cambio inicial de contraseña.");
+                    }
+                }
+
+                await signInManager.RefreshSignInAsync(usuario);
                 return RedirectToAction("Index", "Home");
             }
             ValidarErrores(resultado);
@@ -345,19 +348,6 @@ namespace ManejoDePresupuestos.Controllers
             {
                 ModelState.AddModelError(String.Empty, error.Description);
             }
-        }
-        [HttpGet]
-        [AllowAnonymous]
-        //Método que sirve para validar de manera remota desde el cliente si el usuario ya existe, se debe utilizar AllowAnonymous para que funcione
-        //JavaScript hace una petición HTTPGET a esta ruta antes de entrar a la acción de Sign_Up
-        public async Task<IActionResult> CorreoYaExiste(string Email)
-        {
-            var ExisteUsuario = await userManager.FindByEmailAsync(Email);
-            if (ExisteUsuario != null)
-            {
-                return Json("Ya existe un usuario con este nombre");
-            }
-            return Json(true);
         }
     }
 }

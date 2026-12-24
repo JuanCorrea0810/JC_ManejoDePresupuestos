@@ -18,9 +18,12 @@
     }
 }
 
-<a asp-action="Crear" class="btn btn-primary mb-3">Crear nueva</a>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="titulo-seccion mb-0"><i class="bi bi-wallet2"></i>Cuentas</h1>
+    <a asp-action="Crear" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Crear nueva</a>
+</div>
 
-<h3 class=" mt-4 mb-5" style="margin-left : 30%">Este es el total de todas tus cuentas</h3>
+<h3 class="mt-4 mb-3 text-center">Este es el total de todas tus cuentas</h3>
 
 <div class="contenedor-totales mb-5">
     <div>
@@ -72,7 +75,7 @@
         </div>
     </div>
 </div>
-<h3 class=" mt-5 mb-5" style="margin-left : 30%">Y aqui las puedes ver agrupadas</h3>
+<h3 class="mt-5 mb-3 text-center">Y aquí las puedes ver agrupadas</h3>
 
 
 <div class="accordion acordeon-cuentas">

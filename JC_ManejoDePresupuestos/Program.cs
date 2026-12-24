@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection.Emit;
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -15,7 +14,7 @@ using System.Text.Encodings.Web;
 public class Program
 {
     public static IConfiguration Configuration { get; set; }
-    private static void Main(string[] args)
+    private static async Task Main(string[] args)
     {
         var builderConfig = new ConfigurationBuilder()
         .SetBasePath(Directory.GetCurrentDirectory())
@@ -48,18 +47,21 @@ public class Program
         {
             options.Password.RequiredUniqueChars = 3;
             options.User.RequireUniqueEmail = true;
-            options.User.AllowedUserNameCharacters = options.User.AllowedUserNameCharacters + "*�!# /$";
+            options.User.AllowedUserNameCharacters = options.User.AllowedUserNameCharacters + "*´!# /$";
             options.Password.RequireNonAlphanumeric = false;
             options.Password.RequiredLength = 8;
+            options.Lockout.AllowedForNewUsers = true;
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+            options.SignIn.RequireConfirmedEmail = true;
         });
        
-        builder.Services.AddAutoMapper(typeof(Program));
+        builder.Services.AddAutoMapper(cfg => { }, typeof(Program).Assembly);
         builder.Services.AddScoped<IRepositorioTipoCuentas, RepositorioTipoCuentas>();
         builder.Services.AddScoped<IRepositorioCuentas, RepositorioCuentas>();
         builder.Services.AddScoped<IRepositorioCategorias,RepositorioCategorias>();
         builder.Services.AddScoped<IRepositorioTransacciones, RepositorioTransacciones>();
+        builder.Services.AddScoped<IRepositorioPresupuestos, RepositorioPresupuestos>();
         builder.Services.AddTransient<IGetUserInfo, GetUserInfo>();
         builder.Services.AddTransient<IServicioEmail, ServicioEmailElasticEmail>();
         builder.Services.AddTransient<IServicioReporteTransacciones, ServicioReporteTransacciones>();
@@ -78,8 +80,10 @@ public class Program
          {
              options.Cookie.Name = "AuthCookie";
              options.Cookie.SameSite = SameSiteMode.Strict;
-             options.Cookie.HttpOnly = false;
-             options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+             options.Cookie.HttpOnly = true;
+             options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+                 ? CookieSecurePolicy.SameAsRequest
+                 : CookieSecurePolicy.Always;
              options.Cookie.Expiration = TimeSpan.FromDays(15);
              options.Events = new CookieAuthenticationEvents
              {
@@ -103,6 +107,14 @@ public class Program
 
         var app = builder.Build();
 
+        // Crea o actualiza la base de datos (tablas, procedimientos almacenados y datos semilla) al arrancar
+        using (var scope = app.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            context.Database.Migrate();
+            await SeedData.Inicializar(scope.ServiceProvider);
+        }
+
         // Configure the HTTP request pipeline.
         if (!app.Environment.IsDevelopment())
         {
@@ -116,6 +128,22 @@ public class Program
         app.UseRouting();
 
         app.UseAuthentication();
+        app.Use(async (context, next) =>
+        {
+            var path = context.Request.Path;
+            var mustChangePassword = context.User.Identity?.IsAuthenticated == true
+                && context.User.HasClaim(SeedData.RequirePasswordChangeClaim, "true");
+            var isPasswordChangeRoute = path.StartsWithSegments("/Registro/CambiarContraseña", StringComparison.OrdinalIgnoreCase);
+            var isLogoutRoute = path.StartsWithSegments("/Registro/LogOut", StringComparison.OrdinalIgnoreCase);
+
+            if (mustChangePassword && !isPasswordChangeRoute && !isLogoutRoute)
+            {
+                context.Response.Redirect("/Registro/CambiarContraseña");
+                return;
+            }
+
+            await next();
+        });
         app.UseAuthorization();
         
         

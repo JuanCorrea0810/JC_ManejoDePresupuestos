@@ -25,11 +25,6 @@ namespace ManejoDePresupuestos.Controllers
             return (signInManager.IsSignedIn(HttpContext.User))? RedirectToAction("Index","Cuentas"): RedirectToAction("LogIn", "Registro");
         }
 
-        public IActionResult Privacy()
-        {
-            return View();
-        }
-
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

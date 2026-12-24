@@ -7,7 +7,7 @@ namespace ManejoDePresupuestos.Servicios
 {
     public interface IRepositorioCuentas
     {
-        Task Actualizar(CuentaViewModel cuentaViewModel);
+        Task Actualizar(CuentaViewModel cuentaViewModel, string UsuarioId);
         Task Borrar(int Id, string UsuarioId);
         Task<int> Crear(CuentaViewModel cuentaViewModel, string UsuarioId);
         CuentaCreacionViewModel MapearCuenta(CuentaViewModel cuenta);
@@ -67,11 +67,16 @@ namespace ManejoDePresupuestos.Servicios
             context.Remove(Cuenta);
             await context.SaveChangesAsync();
         }
-        
-        public async Task Actualizar(CuentaViewModel cuentaViewModel) 
+
+        public async Task Actualizar(CuentaViewModel cuentaViewModel, string UsuarioId)
         {
-            var Cuenta = await context.Cuentas.FirstOrDefaultAsync(x=> x.Id == cuentaViewModel.Id);
+            var Cuenta = await context.Cuentas.FirstOrDefaultAsync(x=> x.Id == cuentaViewModel.Id && x.UsuarioId == UsuarioId);
+            if (Cuenta is null)
+            {
+                return;
+            }
             Cuenta = mapper.Map(cuentaViewModel,Cuenta);
+            Cuenta.UsuarioId = UsuarioId;
             await context.SaveChangesAsync();
         }
         public CuentaCreacionViewModel MapearCuenta(CuentaViewModel cuenta)

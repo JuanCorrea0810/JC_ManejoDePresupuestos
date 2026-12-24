@@ -1,11 +1,21 @@
 ﻿@using Microsoft.AspNetCore.Identity;
 @inject SignInManager<NewIdentityUser> signInManager
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es" data-theme="dark">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - ManejoDePresupuestos</title>
+    <script>
+        (function () {
+            var tema = 'dark';
+            try {
+                var guardado = localStorage.getItem('tema');
+                if (guardado === 'light' || guardado === 'dark') tema = guardado;
+            } catch (e) { }
+            document.documentElement.setAttribute('data-theme', tema);
+        })();
+    </script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/ManejoDePresupuestos.styles.css" asp-append-version="true" />
@@ -13,51 +23,64 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css">
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand"  asp-controller="Cuentas" asp-action="Index">ManejoDePresupuestos</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    @if (signInManager.IsSignedIn(User))
-                    {
-                        <ul class="navbar-nav flex-grow-1">
-                            <li class="nav-item">
-                                <a class="nav-link text-dark Sombrear" asp-controller="Cuentas" asp-action="Index">Cuentas</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark Sombrear" asp-controller="Transacciones" asp-action="Index">Transacciones</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark Sombrear" asp-controller="TipoCuentas" asp-action="Index">Tipo Cuentas</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark Sombrear" asp-controller="Categorias" asp-action="Index">Categorias</a>
-                            </li>
-                        </ul>
-                    } 
-                    <partial name="_ManejoDeUsuarios"/>
+    <button id="btnSidebar" type="button" class="sidebar-toggle" aria-label="Mostrar u ocultar menú" aria-expanded="false" aria-controls="sidebar">
+        <i class="bi bi-list"></i>
+    </button>
+
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Navegación principal">
+        <a class="sidebar-brand" asp-controller="Cuentas" asp-action="Index">ManejoDePresupuestos</a>
+
+        @if (signInManager.IsSignedIn(User))
+        {
+            <ul class="nav flex-column sidebar-nav">
+                <li class="nav-item">
+                    <a class="nav-link" asp-controller="Cuentas" asp-action="Index"><i class="bi bi-wallet2"></i>Cuentas</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" asp-controller="Transacciones" asp-action="Index"><i class="bi bi-arrow-left-right"></i>Transacciones</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" asp-controller="Presupuestos" asp-action="Index"><i class="bi bi-pie-chart-fill"></i>Presupuestos</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" asp-controller="TipoCuentas" asp-action="Index"><i class="bi bi-collection"></i>Tipo Cuentas</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" asp-controller="Categorias" asp-action="Index"><i class="bi bi-tags-fill"></i>Categorias</a>
+                </li>
+            </ul>
+        }
+
+        <div class="sidebar-footer">
+            <button id="btnModoOscuro" type="button" class="theme-toggle" aria-label="Cambiar modo de color" aria-pressed="true">
+                <i class="bi bi-sun-fill"></i><span>Modo claro</span>
+            </button>
+            <partial name="_ManejoDeUsuarios" />
+        </div>
+    </aside>
+
+    <div class="app-contenido">
+        <div class="container">
+            @if (TempData["AlertaPresupuesto"] is string alertaPresupuesto)
+            {
+                <div class="alert alert-warning alert-dismissible fade show mt-3" role="alert">
+                    <i class="bi-exclamation-triangle-fill me-2"></i>@alertaPresupuesto
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
                 </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
+            }
+            <main role="main" class="pb-3">
+                @RenderBody()
+            </main>
+        </div>
+
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2023 - ManejoDePresupuestos - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/tema.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

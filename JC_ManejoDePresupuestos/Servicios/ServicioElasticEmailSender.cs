@@ -1,5 +1,6 @@
 ﻿
 using ElasticEmailClient;
+using Microsoft.AspNetCore.Hosting;
 
 
 
@@ -14,10 +15,22 @@ namespace ManejoDePresupuestos.Servicios
     public class ServicioEmailElasticEmail : IServicioEmail
     {
         private readonly IConfiguration configuration;
+        private readonly IWebHostEnvironment entorno;
 
-        public ServicioEmailElasticEmail(IConfiguration configuration)
+        public ServicioEmailElasticEmail(IConfiguration configuration, IWebHostEnvironment entorno)
         {
             this.configuration = configuration;
+            this.entorno = entorno;
+        }
+
+        private string ObtenerApiKey(string asunto, string urlRetorno)
+        {
+            var apiKey = configuration.GetValue<string>("ApiKey");
+            if (string.IsNullOrWhiteSpace(apiKey) && entorno.IsDevelopment())
+            {
+                Console.WriteLine($"[Desarrollo] Sin ApiKey de ElasticEmail. Enlace de '{asunto}': {urlRetorno}");
+            }
+            return apiKey;
         }
         public async Task ConfirmarCuenta(string correo, string urlRetorno)
         {
@@ -29,7 +42,12 @@ namespace ManejoDePresupuestos.Servicios
             
 
             ApiTypes.EmailSend result = null;
-            Api.ApiKey= configuration.GetValue<string>("ApiKey");
+            var apiKeyConfirmacion = ObtenerApiKey(subject, urlRetorno);
+            if (string.IsNullOrWhiteSpace(apiKeyConfirmacion))
+            {
+                return;
+            }
+            Api.ApiKey = apiKeyConfirmacion;
             
 
             try
@@ -59,7 +77,12 @@ namespace ManejoDePresupuestos.Servicios
             string bodyText = "Gracias por utilizar nuestros servicios";
             string bodyHtml = $"Recupere su contraseña click aquí: <a href='{urlRetorno}'>enlace</a>";
             ApiTypes.EmailSend result = null;
-            Api.ApiKey = configuration.GetValue<string>("ApiKey");
+            var apiKeyRecuperacion = ObtenerApiKey(subject, urlRetorno);
+            if (string.IsNullOrWhiteSpace(apiKeyRecuperacion))
+            {
+                return;
+            }
+            Api.ApiKey = apiKeyRecuperacion;
             try
             {
                 result = await Api.Email.SendAsync(subject: subject, from: fromEmail, bodyText: bodyText, bodyHtml: bodyHtml, to: Destinatario);

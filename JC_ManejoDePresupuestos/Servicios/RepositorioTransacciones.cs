@@ -79,9 +79,13 @@ namespace ManejoDePresupuestos.Servicios
 
         public async Task Borrar(int Id,string UsuarioId) 
         {
-            var Transaccion = await context.Transacciones.FirstOrDefaultAsync(x=> x.Id == Id && x.UsuarioId == UsuarioId);
-            context.Remove(Transaccion);
-            await context.SaveChangesAsync();
+            var parameters = new List<SqlParameter>()
+            {
+                 new SqlParameter("@Id", Id),
+                 new SqlParameter("@UsuarioId", UsuarioId)
+            };
+
+            await context.Database.ExecuteSqlRawAsync("EXEC BorrarTransaccion @Id, @UsuarioId", parameters);
         }
         public async Task<IEnumerable<TransaccionCreacionViewModel>> ObtenerPorCuentas(TransaccionesPorCuenta viewModel,string UsuarioId) 
         {

@@ -19,23 +19,27 @@ namespace ManejoDePresupuestos.Controllers
         private readonly IRepositorioCategorias repositorioCategorias;
         private readonly IGetUserInfo getUserInfo;
         private readonly IServicioReporteTransacciones reporteTransacciones;
+        private readonly IRepositorioPresupuestos repositorioPresupuestos;
 
         public TransaccionesController(IRepositorioTransacciones repositorioTransacciones,
             IRepositorioCuentas repositorioCuentas,
             IRepositorioCategorias repositorioCategorias,
             IGetUserInfo getUserInfo,
-            IServicioReporteTransacciones reporteTransacciones)
+            IServicioReporteTransacciones reporteTransacciones,
+            IRepositorioPresupuestos repositorioPresupuestos)
         {
             this.repositorioTransacciones = repositorioTransacciones;
             this.repositorioCuentas = repositorioCuentas;
             this.repositorioCategorias = repositorioCategorias;
             this.getUserInfo = getUserInfo;
             this.reporteTransacciones = reporteTransacciones;
+            this.repositorioPresupuestos = repositorioPresupuestos;
         }
         [HttpGet]
         public async Task<ActionResult> Index(int month, int year)
         {
             var UsuarioId = await getUserInfo.GetId();
+            await CargarAlertasPresupuesto(month, year, UsuarioId);
             var modelo = await reporteTransacciones.ReportesTransacciones(month, year, UsuarioId, ViewBag);
             return View(modelo);
         }
@@ -76,6 +80,7 @@ namespace ManejoDePresupuestos.Controllers
                 transaccionViewModel.Monto *= -1;
             }
             await repositorioTransacciones.Crear(transaccionViewModel, UsuarioId);
+            await AvisarSiSuperaPresupuesto(transaccionViewModel, UsuarioId);
             return RedirectToAction("Index");
 
         }
@@ -130,6 +135,7 @@ namespace ManejoDePresupuestos.Controllers
                 transaccionViewModel.Monto *= -1;
             }
             await repositorioTransacciones.Actualizar(transaccionViewModel, UsuarioId);
+            await AvisarSiSuperaPresupuesto(transaccionViewModel, UsuarioId);
             if (urlRetorno is not null)
             {
                 return LocalRedirect(urlRetorno);
@@ -176,6 +182,7 @@ namespace ManejoDePresupuestos.Controllers
         public async Task<ActionResult> Diario(int month, int year)
         {
             var UsuarioId = await getUserInfo.GetId();
+            await CargarAlertasPresupuesto(month, year, UsuarioId);
             ReportesTransacciones transacciones = await reporteTransacciones.ReportesTransacciones(month, year, UsuarioId, ViewBag);
             return View(transacciones);
         }
@@ -373,6 +380,44 @@ namespace ManejoDePresupuestos.Controllers
             }
             return Ok(Categorias);
         }
+        private async Task CargarAlertasPresupuesto(int month, int year, string UsuarioId)
+        {
+            var (mes, año) = NormalizarMesAño(month, year);
+            var estados = await repositorioPresupuestos.ObtenerEstados(mes, año, UsuarioId);
+            ViewBag.AlertasPresupuesto = estados.Where(x => x.Estado != "Normal").ToList();
+        }
+
+        private async Task AvisarSiSuperaPresupuesto(TransaccionCreacionViewModel transaccion, string UsuarioId)
+        {
+            if (transaccion.TipoOperacionId != TipoOperacionViewModel.Gasto)
+            {
+                return;
+            }
+
+            var fecha = transaccion.FechaTransaccion;
+            var estado = await repositorioPresupuestos.ObtenerEstadoCategoria(
+                transaccion.CategoriaId, fecha.Month, fecha.Year, UsuarioId);
+
+            if (estado is null || estado.Estado == "Normal")
+            {
+                return;
+            }
+
+            TempData["AlertaPresupuesto"] = estado.Estado == "Excedido"
+                ? $"Has superado el presupuesto de {estado.Categoria}: {estado.Porcentaje.ToString("N1")}% del límite mensual ({estado.GastoActual.ToString("N")} de {estado.MontoLimite.ToString("N")})."
+                : $"Estás por el {estado.Porcentaje.ToString("N1")}% del presupuesto de {estado.Categoria} ({estado.GastoActual.ToString("N")} de {estado.MontoLimite.ToString("N")}).";
+        }
+
+        private static (int Mes, int Año) NormalizarMesAño(int month, int year)
+        {
+            if (month <= 0 || month > 12 || year < 1900)
+            {
+                var hoy = DateTime.Today;
+                return (hoy.Month, hoy.Year);
+            }
+            return (month, year);
+        }
+
         private async Task<TransaccionCreacionViewModel> PrepararModelo(string UsuarioId)
         {
             var modelo = new TransaccionCreacionViewModel();

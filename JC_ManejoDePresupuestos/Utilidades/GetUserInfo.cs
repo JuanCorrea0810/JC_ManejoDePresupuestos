@@ -1,6 +1,5 @@
 ﻿using ManejoDePresupuestos.Models;
 using Microsoft.AspNetCore.Identity;
-using System.Security.Claims;
 
 namespace ManejoDePresupuestos.Utilidades
 {
@@ -17,12 +16,13 @@ namespace ManejoDePresupuestos.Utilidades
 
         public  async Task<string> GetId()
         {
-            var email_Claim = httpContextAccessor.HttpContext.User.Claims.Where(claim => claim.Type == ClaimTypes.Email).FirstOrDefault();
-            var email = email_Claim.Value;
-            var User = await userManager.FindByEmailAsync(email);
-            var IdUser = User.Id;
+            var user = httpContextAccessor.HttpContext?.User;
+            if (user is null)
+            {
+                return null;
+            }
 
-            return IdUser;
+            return userManager.GetUserId(user);
         }
 
     }

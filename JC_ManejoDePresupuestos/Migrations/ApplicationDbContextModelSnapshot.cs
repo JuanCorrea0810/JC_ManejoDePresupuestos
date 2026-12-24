@@ -178,6 +178,43 @@ namespace ManejoDePresupuestos.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ManejoDePresupuestos.Models.Presupuesto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Año")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CategoriaId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Mes")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MontoLimite")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoriaId");
+
+                    b.HasIndex("UsuarioId", "CategoriaId", "Año", "Mes")
+                        .IsUnique();
+
+                    b.ToTable("Presupuestos", t =>
+                        {
+                            t.HasTrigger("Presupuestos_Trigger");
+                        });
+                });
+
             modelBuilder.Entity("ManejoDePresupuestos.Models.TipoCuenta", b =>
                 {
                     b.Property<int>("Id")
@@ -261,6 +298,40 @@ namespace ManejoDePresupuestos.Migrations
                     b.ToTable("Transacciones", t =>
                         {
                             t.HasTrigger("Transacciones_Trigger");
+                        });
+                });
+
+            modelBuilder.Entity("ManejoDePresupuestos.Models.TransaccionesMensuales", b =>
+                {
+                    b.Property<int>("Mes")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Monto")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("TipoOperacionId")
+                        .HasColumnType("int");
+
+                    b.ToTable("TransaccionesPorMes", t =>
+                        {
+                            t.HasTrigger("TransaccionesPorMes_Trigger");
+                        });
+                });
+
+            modelBuilder.Entity("ManejoDePresupuestos.Models.TransaccionesSemanalesViewModel", b =>
+                {
+                    b.Property<decimal>("Monto")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Semana")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TipoOperacionId")
+                        .HasColumnType("int");
+
+                    b.ToTable("TransaccionesPorSemana", t =>
+                        {
+                            t.HasTrigger("TransaccionesPorSemana_Trigger");
                         });
                 });
 
@@ -445,6 +516,25 @@ namespace ManejoDePresupuestos.Migrations
                         .HasForeignKey("UsuarioId");
 
                     b.Navigation("TipoCuentas");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("ManejoDePresupuestos.Models.Presupuesto", b =>
+                {
+                    b.HasOne("ManejoDePresupuestos.Models.Categoria", "Categoria")
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ManejoDePresupuestos.Models.NewIdentityUser", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Categoria");
 
                     b.Navigation("Usuario");
                 });

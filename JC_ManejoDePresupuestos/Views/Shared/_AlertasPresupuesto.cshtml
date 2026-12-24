@@ -1,0 +1,27 @@
+@model IEnumerable<EstadoPresupuestoViewModel>
+
+@foreach (var presupuesto in Model.Where(x => x.Estado != "Normal"))
+{
+    var esExcedido = presupuesto.Estado == "Excedido";
+    <div class="alert alert-@(esExcedido ? "danger" : "warning") alert-dismissible fade show" role="alert">
+        <i class="bi-@(esExcedido ? "exclamation-triangle-fill" : "exclamation-circle-fill") me-2"></i>
+        @if (esExcedido)
+        {
+            <span>
+                Has superado el presupuesto de <strong>@presupuesto.Categoria</strong>:
+                gastaste @presupuesto.GastoActual.ToString("N") de un límite de @presupuesto.MontoLimite.ToString("N")
+                (@presupuesto.Porcentaje.ToString("N1")%).
+            </span>
+        }
+        else
+        {
+            <span>
+                Vas por el <strong>@presupuesto.Porcentaje.ToString("N1")%</strong> del presupuesto de
+                <strong>@presupuesto.Categoria</strong> (@presupuesto.GastoActual.ToString("N") de @presupuesto.MontoLimite.ToString("N")).
+            </span>
+        }
+        <a asp-controller="Presupuestos" asp-action="Index" asp-route-month="@presupuesto.Mes" asp-route-year="@presupuesto.Año"
+           class="alert-link ms-2">Ver presupuestos</a>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+}
